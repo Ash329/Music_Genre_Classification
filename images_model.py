@@ -57,7 +57,7 @@ class ImageViT(nn.Module):
         nn.init.trunc_normal_(self.pos_embed, std=0.02)
         nn.init.trunc_normal_(self.cls_token, std=0.02)
 
-#### function to split image into patches
+    #### function to split image into patches
     def _patchify(self, x):
         B, C, H, W = x.shape
         p = self.patch_size
@@ -66,8 +66,7 @@ class ImageViT(nn.Module):
         x = x.permute(0, 2, 1, 3)
         x = x.flatten(2)
         return x
-    
-#### forward pass 
+    #### forward pass 
     def forward(self, x):
         B = x.size(0)
         patches = self._patchify(x)
@@ -107,4 +106,34 @@ class Deit(nn.Module):
     def forward(self , X):
         X = self.vit(X)
         X = self.head(X)
+        return X
+
+###### CONV2D model with initialized weights
+class ConvNet(nn.Module):
+    def __init__(self,num_classes, img_size=(128,256)):
+        super().__init__()
+
+        self.conv = nn.Sequential(
+            ImageConv2d(num_classes, input_channels=3, out_channels=128),
+            ImageConv2d(num_classes, input_channels=128, out_channels=256),
+            ImageConv2d(num_classes, input_channels=256, out_channels=512),
+        )
+
+        self.adaptive_pool = nn.AdaptiveAvgPool2d((4, 4))
+        flattened = 512 * 4 * 4
+        # Fully connected layers
+        self.fc = nn.Sequential(
+            nn.Linear(flattened, 256),
+            nn.ReLU(),
+            nn.Dropout(0.4),
+            nn.Linear(256, num_classes),
+        )
+
+        
+
+    def forward(self, X):
+        X= self.conv(X)
+        X = self.adaptive_pool(X)
+        X = torch.flatten(X,start_dim=1)
+        X = self.fc(X)
         return X
