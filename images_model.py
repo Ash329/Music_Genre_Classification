@@ -109,6 +109,48 @@ class Deit(nn.Module):
         return X
 
 ###### CONV2D model with initialized weights
+
+class ImageConv2d(nn.Module): 
+    def __init__(self, num_classes, input_channels, out_channels, kernel_size = 3, pool_size=3, activation=None, padding = 1):
+        super().__init__()
+        self.conv1 = nn.Sequential(
+            nn.Conv2d(
+            in_channels= input_channels, 
+            out_channels= out_channels,
+            
+            kernel_size=kernel_size, 
+            stride= 1, 
+            padding = padding
+            ),
+            
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(),
+            nn.MaxPool2d(2), 
+        
+       )
+        self.conv2 = nn.Sequential(
+            nn.Conv2d(
+            in_channels= out_channels,
+            out_channels= out_channels,
+            kernel_size=kernel_size, 
+            stride=1, 
+            padding = padding 
+
+            ),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(),
+            nn.MaxPool2d(2), 
+            nn.Dropout(0.3),
+            
+            
+        )
+    def forward(self , X): 
+        X= self.conv1(X)
+        X= self.conv2(X)
+        return X
+
+
+
 class ConvNet(nn.Module):
     def __init__(self,num_classes, img_size=(128,256)):
         super().__init__()
@@ -116,11 +158,10 @@ class ConvNet(nn.Module):
         self.conv = nn.Sequential(
             ImageConv2d(num_classes, input_channels=3, out_channels=128),
             ImageConv2d(num_classes, input_channels=128, out_channels=256),
-            ImageConv2d(num_classes, input_channels=256, out_channels=512),
         )
 
         self.adaptive_pool = nn.AdaptiveAvgPool2d((4, 4))
-        flattened = 512 * 4 * 4
+        flattened = 256 * 4 * 4
         # Fully connected layers
         self.fc = nn.Sequential(
             nn.Linear(flattened, 256),

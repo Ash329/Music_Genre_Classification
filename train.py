@@ -6,7 +6,9 @@ import torch.optim as optim
 
 from images_dataset import ImageGenreDataset
 from images_model import ImageViT
-from images_model import Deit 
+from images_model import Deit
+from images_model import ConvNet
+
 
 from test import test_model
 from tqdm import tqdm
@@ -61,7 +63,7 @@ def train(model, train_loader, device, epochs, test_loader=None, base_lr=3e-4, w
 ##### main program for selecting and training desired model
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["deit", "vit"], required=True)
+    parser.add_argument("--mode", choices=["deit", "vit", "cnn"], required=True)
     parser.add_argument("--epochs", type=int, default=50)
     args = parser.parse_args()
 
@@ -103,7 +105,18 @@ def main():
         torch.save(model.state_dict(), "ViT_model.pth")
         print("Saved model as ViT_model.pth")
 
-    
+    #Training Conv2d
 
+    elif args.mode == "cnn":
+        data = ImageGenreDataset("data/images_original")
+        train_loader = data.train_loader
+        test_loader = data.test_loader
+        model = ConvNet(num_classes= data.num_classes)
+        train(model, train_loader, device, epochs=args.epochs, test_loader=test_loader)
+        
+        if test_loader is not None:
+            test_loss, test_acc = test_model(model, test_loader, device)
+            print(f"Final Test Loss: {test_loss:.4f} | Final Test Accuracy: {test_acc:.2f}%")
+    
 if __name__ == "__main__":
     main()
